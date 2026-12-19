@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffde59">
+<title>UniCalc - Universal Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff8e7;background-image:radial-gradient(#ffd9a0 1.5px, transparent 1.5px);background-size:22px 22px;color:#1a1a1a;font-family:"Patrick Hand",cursive;padding-bottom:100px}
+.wrap{max-width:520px;margin:0 auto;padding:0 14px}
+header{position:sticky;top:0;z-index:9;background:#ffde59;border-bottom:4px solid #000;padding:12px 0;box-shadow:0 4px 0 #000}
+header h1{font-family:"Bangers",cursive;font-size:42px;margin:0;letter-spacing:2px;text-shadow:2px 2px 0 #fff,4px 4px 0 #ff6a13}
+header small{font-size:16px;font-weight:bold}
+.pro-badge{background:#000;color:#ffde59;font-family:"Bangers";font-size:16px;letter-spacing:1px;padding:3px 10px;border:2px solid #000;border-radius:99px;vertical-align:middle}
+.tabs{display:flex;gap:8px;overflow:auto;padding:14px 0}
+.tabs button{border:3px solid #000;background:#fff;color:#000;border-radius:16px;padding:8px 14px;font-family:"Patrick Hand";font-size:17px;font-weight:bold;white-space:nowrap;cursor:pointer;box-shadow:3px 3px 0 #000}
+.tabs button.active{background:#ff6a13;color:#fff;transform:rotate(-1deg)}
+.panel{background:#fff;border:3px solid #000;border-radius:20px;padding:16px;margin-bottom:16px;box-shadow:5px 5px 0 #000}
+.panel h2{font-family:"Bangers";font-size:36px;letter-spacing:1px;margin:0 0 12px;text-shadow:1.5px 1.5px 0 #ffde59}
+label{display:block;font-size:15px;font-weight:bold;color:#000;margin:10px 0 4px;text-transform:uppercase}
+input,select{width:100%;padding:12px;border-radius:14px;border:3px solid #000;background:#fff8e7;color:#000;font-family:"Patrick Hand";font-size:18px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{border:3px solid #000;background:#ff6a13;color:#fff;border-radius:16px;padding:13px;font-family:"Bangers";font-size:24px;letter-spacing:1px;cursor:pointer;width:100%;margin-top:12px;box-shadow:4px 4px 0 #000}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.btn.dark{background:#fff;color:#000}
+.btn.green{background:#2c9e4b}
+.btn.blue{background:#2196f3}
+.result{background:#ffde59;border:3px solid #000;border-radius:16px;padding:14px;margin-top:12px;box-shadow:3px 3px 0 #000}
+.result b{font-family:"Bangers";font-size:38px;display:block;letter-spacing:1px}
+.result span{font-size:16px;font-weight:bold}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-grid button{padding:16px 0;border-radius:14px;border:3px solid #000;background:#fff;color:#000;font-family:"Bangers";font-size:24px;cursor:pointer;box-shadow:3px 3px 0 #000}
+.calc-grid button.op{background:#ff6a13;color:#fff}
+.calc-grid button.eq{background:#2c9e4b;color:#fff}
+#calcScreen{background:#000;color:#ffde59;border:3px solid #000;border-radius:14px;padding:14px;text-align:right;font-family:"Bangers";font-size:36px;letter-spacing:2px;min-height:64px;overflow:auto;white-space:nowrap}
+#calcHistory{text-align:right;color:#555;min-height:20px;font-size:15px}
+.small{font-size:14px;color:#555}
+.hist-item{display:flex;gap:10px;justify-content:space-between;align-items:center;background:#e8f8ff;border:3px solid #000;border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;box-shadow:3px 3px 0 #000}
+.hist-item b{font-size:17px}
+.lock-box{position:relative;border:3px dashed #000;border-radius:18px;padding:18px;text-align:center;background:#fff8e7}
+.lock-blur{filter:blur(6px);pointer-events:none;opacity:.4}
+.lock-overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,248,231,.7);border-radius:16px;padding:16px}
+.lock-card{background:#fff;border:3px solid #000;border-radius:16px;padding:16px;width:100%;box-shadow:5px 5px 0 #000}
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:#ffde59;border-top:4px solid #000;padding:8px;z-index:50}
+.bnav button{background:none;border:0;color:#000;padding:7px;font-family:"Patrick Hand";font-size:17px;font-weight:bold;cursor:pointer}
+.bnav button.active{color:#d63d00;text-decoration:underline}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>UniCalc 🧮 <span id="proBadge"></span></h1><small>Segala Pengiraan Dalam Satu App • Malaysia</small></div></header>
+<div class="wrap">
+<div class="tabs" id="tabs"></div>
+<main id="main"></main>
+<p class="small">Bayar sekali RM9.90, guna semua fungsi selamanya. Tiada subscription bulanan.</p>
+</div>
+<nav class="bnav" id="bnav"></nav>
+<script>
+let page='calc', calcExpr='', sci=false;
+let isPro = localStorage.getItem('uniclc_pro')==='1';
+let history = JSON.parse(localStorage.getItem('uniclc_history')||'[]');
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-MY',{maximumFractionDigits:2});
+const toast=m=>{let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:#fff;color:#111;padding:10px 16px;border-radius:99px;z-index:99;font-weight:800';document.body.appendChild(t)}t.textContent=m;t.hidden=false;setTimeout(()=>t.hidden=true,2200)};
+
+function saveHistory(type,title,detail){history.unshift({type,title,detail,time:new Date().toLocaleString('en-MY',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})});history=history.slice(0,50);localStorage.setItem('uniclc_history',JSON.stringify(history));}
+function clearHistory(){history=[];localStorage.removeItem('uniclc_history');render();toast('History dipadam')}
+function reuseHistory(i){let h=history[i];if(!h)return;if(h.type==='Money')page='money';if(h.type==='Loan')page='loan';if(h.type==='BMI')page='health';if(h.type==='Split')page='split';if(h.type==='Gaji')page='gaji';if(h.type==='Kahwin')page='kahwin';renderNav();render();toast('Dibuka dari History: '+h.title)}
+
+/* BAYAR SEKALI = UNLOCK SEMUA */
+function unlockPro(){let code=prompt('Masukkan kod Pro (TEST: PRO2026)\n\nBayar sekali RM9.90 = Unlock SEMUA fungsi selamanya.');if(!code)return;if(code.trim().toUpperCase()==='PRO2026'){isPro=true;localStorage.setItem('uniclc_pro','1');renderNav();render();toast('🎉 Tahniah! Semua fungsi dah unlock selamanya')}else toast('Kod salah')}
+function lockPro(title){
+  if(isPro) return '';
+  return `<div class="lock-box"><div class="lock-blur"><div style="font-size:48px">🔒</div><p>${title} terkunci</p><div class="result"><b>RM 0</b><span>Blur preview</span></div></div><div class="lock-overlay"><div class="lock-card"><div style="font-size:32px">🔒</div><b>Bayar Sekali - RM9.90</b><p class="small">Bukan bulanan. Bayar sekali, unlock SEMUA: Loan + Kahwin + Buang Iklan + History Tanpa Had, selamanya.</p><button class="btn" onclick="unlockPro()">Unlock Semua - RM9.90</button><button class="btn dark" onclick="go('history')">Tengok History Dulu</button></div></div></div>`;
+}
+function proBadgeHTML(){return isPro?'<span class="pro-badge">PRO ✓</span>':'<span class="pro-badge" style="background:#fff;color:#000">FREE</span>'}
+const PAGES=[['calc','🧮 Kalkulator'],['money','💱 Duit'],['split','🍽️ Split Bill'],['gaji','💰 Gaji'],['loan','🏦 Loan 🔒'],['kahwin','💍 Kahwin 🔒'],['health','❤️ Kesihatan'],['unit','📏 Unit'],['history','🕘 History']];
+function renderNav(){$('proBadge').innerHTML=proBadgeHTML();$('tabs').innerHTML=PAGES.map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');$('bnav').innerHTML=[['calc','🧮 Kalkulator'],['split','🍽️ Split'],['gaji','💰 Gaji'],['history','🕘 History']].map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');}
+function go(p){page=p;renderNav();render()}
+
+function render(){
+if(page==='calc'){
+$('main').innerHTML=`<div class="panel"><h2>Kalkulator</h2><div id="calcHistory"></div><div id="calcScreen">0</div><div style="margin:10px 0"><button class="btn dark" onclick="toggleSci()">${sci?'Sembunyi Saintifik':'Tunjuk Saintifik (sin cos √ % x²)'}</button></div><div id="sciRow" class="calc-grid" ${sci?'':'hidden'}><button onclick="calcAdd('Math.sin(')">sin</button><button onclick="calcAdd('Math.cos(')">cos</button><button onclick="calcAdd('Math.tan(')">tan</button><button onclick="calcAdd('Math.sqrt(')">√</button><button onclick="calcAdd('**2')">x²</button><button onclick="calcAdd('**')">x^y</button><button onclick="calcAdd('Math.PI')">π</button><button onclick="calcAdd('/100')">%</button></div><br><div class="calc-grid"><button onclick="calcClear()">C</button><button onclick="calcBack()">⌫</button><button onclick="calcAdd('(')">(</button><button onclick="calcAdd(')')">)</button><button onclick="calcAdd('7')">7</button><button onclick="calcAdd('8')">8</button><button onclick="calcAdd('9')">9</button><button class="op" onclick="calcAdd('/')">÷</button><button onclick="calcAdd('4')">4</button><button onclick="calcAdd('5')">5</button><button onclick="calcAdd('6')">6</button><button class="op" onclick="calcAdd('*')">×</button><button onclick="calcAdd('1')">1</button><button onclick="calcAdd('2')">2</button><button onclick="calcAdd('3')">3</button><button class="op" onclick="calcAdd('-')">-</button><button onclick="calcAdd('0')">0</button><button onclick="calcAdd('.')">.</button><button class="eq" onclick="calcEq()">=</button><button class="op" onclick="calcAdd('+')">+</button></div></div>`;updateCalc();
+}
+if(page==='money'){
+$('main').innerHTML=`<div class="panel"><h2>Money Converter 💱</h2><p class="small" id="rateInfo">Loading live rate...</p><label>Dari</label><select id="fromCur">${curOptions('MYR')}</select><label>Ke</label><select id="toCur">${curOptions('USD')}</select><label>Jumlah</label><input type="number" id="amt" value="100" oninput="convertMoney()"><button class="btn" onclick="swapCur()">⇅ Swap</button><div class="result"><b id="moneyResult">-</b><span id="moneyRate"></span></div><button class="btn green" onclick="saveMoneyHistory()">💾 Save Ke History</button><div class="row"><button class="btn dark" onclick="quickMoney(10)">RM10</button><button class="btn dark" onclick="quickMoney(100)">RM100</button><button class="btn dark" onclick="quickMoney(1000)">RM1000</button></div></div>`;loadRates();convertMoney();
+}
+if(page==='split'){
+$('main').innerHTML=`<div class="panel"><h2>Split Bill 🍽️</h2><p class="small">Makan kat mana pun tak gaduh dah. Siap SST + Service Charge.</p><label>Total Bil (RM)</label><input type="number" id="spTotal" value="350"><label>Bahagi Berapa Orang</label><input type="number" id="spPax" value="7"><label>SST (%)</label><input type="number" id="spSST" value="6"><label>Service Charge (%)</label><input type="number" id="spSvc" value="10"><label>Tips (RM) - optional</label><input type="number" id="spTips" value="0"><button class="btn" onclick="calcSplit()">Kira Sorang Bayar Berapa</button><div class="result" id="splitResult"><b>-</b><span>Isi dan tekan Kira</span></div><button class="btn blue" onclick="shareSplit()">📤 Share Ke WhatsApp</button></div>`;
+}
+if(page==='gaji'){
+$('main').innerHTML=`<div class="panel"><h2>Gaji Bersih 💰</h2><p class="small">Gaji kasar nampak besar, tapi masuk bank berapa je?</p><label>Gaji Kasar Sebulan (RM)</label><input type="number" id="gjKas" value="4500"><label>OT / Elaun (RM)</label><input type="number" id="gjOT" value="300"><label>Umur</label><select id="gjUmur"><option value="under60">Bawah 60 tahun</option><option value="over60">60 tahun ke atas</option></select><label>Ada EPF? (KWSP)</label><select id="gjEPF"><option value="yes">Ya - Potong KWSP</option><option value="no">Tidak</option></select><button class="btn" onclick="calcGaji()">Kira Gaji Bersih</button><div class="result" id="gajiResult"><b>-</b><span>Isi dan tekan Kira</span></div><p class="small">Anggaran: KWSP pekerja 11%, SOCSO + EIS ikut jadual PERKESO, cukai PCB anggaran kasar.</p></div>`;
+}
+if(page==='kahwin'){
+if(!isPro){$('main').innerHTML=`<div class="panel"><h2>Kalkulator Kahwin 💍</h2>${lockPro('Kalkulator Kahwin')}</div>`;return}
+$('main').innerHTML=`<div class="panel"><h2>Kalkulator Kahwin 💍 <span class="pro-badge">PRO</span></h2><p class="small">Jangan sampai bajet lari. Isi semua, dia totalkan.</p><label>Dewan / Khemah (RM)</label><input type="number" id="kwDewan" value="5000"><label>Katering - Jemputan (orang)</label><input type="number" id="kwPax" value="500"><label>Katering - Harga Seorang (RM)</label><input type="number" id="kwKatering" value="18"><label>Hantaran / Mas Kahwin (RM)</label><input type="number" id="kwHantaran" value="10000"><label>Baju Pengantin + Makeup (RM)</label><input type="number" id="kwBaju" value="3000"><label>Photographer + Videographer (RM)</label><input type="number" id="kwPhoto" value="2500"><label>Pelamin + Deco (RM)</label><input type="number" id="kwDeco" value="2000"><label>Lain-lain - DJ / Kad / Doorgift (RM)</label><input type="number" id="kwLain" value="1500"><button class="btn" onclick="calcKahwin()">Kira Total Kahwin</button><div class="result" id="kahwinResult"><b>-</b><span>Isi dan tekan Kira</span></div><button class="btn blue" onclick="shareKahwin()">📤 Share Bajet Ke Pasangan</button></div>`;
+}
+if(page==='loan'){
+if(!isPro){$('main').innerHTML=`<div class="panel"><h2>Loan Kereta / Rumah</h2>${lockPro('Loan')}</div>`;return}
+$('main').innerHTML=`<div class="panel"><h2>Loan Kereta / Rumah <span class="pro-badge">PRO</span></h2><label>Harga / Loan (RM)</label><input type="number" id="loanAmt" value="50000"><label>Downpayment (RM)</label><input type="number" id="loanDown" value="5000"><label>Interest Setahun (%)</label><input type="number" id="loanRate" value="3.5" step="0.1"><label>Tahun</label><input type="number" id="loanYear" value="7"><button class="btn" onclick="calcLoan()">Kira Ansuran</button><div class="result" id="loanResult"><b>-</b><span>Isi semua dan tekan Kira</span></div></div>`;
+}
+if(page==='health'){
+$('main').innerHTML=`<div class="panel"><h2>BMI + Kalori</h2><label>Berat (kg)</label><input type="number" id="w" value="70"><label>Tinggi (cm)</label><input type="number" id="h" value="170"><label>Umur</label><input type="number" id="age" value="25"><label>Jantina</label><select id="sex"><option value="m">Lelaki</option><option value="f">Perempuan</option></select><button class="btn" onclick="calcBMI()">Kira BMI</button><div class="result" id="bmiResult"><b>-</b><span>BMI + BMR</span></div></div>`;
+}
+if(page==='unit'){
+$('main').innerHTML=`<div class="panel"><h2>Unit Converter</h2><label>Jenis</label><select id="unitType" onchange="renderUnitOpts()"><option value="length">Panjang (km / batu)</option><option value="weight">Berat (kg / paun)</option><option value="temp">Suhu (°C / °F)</option><option value="speed">Laju (km/j / mph)</option></select><div id="unitOpts"></div><label>Nilai</label><input type="number" id="unitVal" value="1" oninput="convertUnit()"><div class="result"><b id="unitResult">-</b><span id="unitLabel"></span></div></div>`;renderUnitOpts();
+}
+if(page==='history'){
+$('main').innerHTML=`<div class="panel"><h2>History 🕘</h2><p class="small">${history.length} pengiraan disimpan. Tekan satu untuk buka balik.</p>${history.length===0?'<p class="small">Belum ada. Pergi kira dulu.</p>':history.map((h,i)=>`<div class="hist-item" onclick="reuseHistory(${i})"><div><b>${h.type} • ${h.title}</b><div class="small">${h.detail}<br>${h.time}</div></div><span>↗</span></div>`).join('')}<button class="btn dark" onclick="clearHistory()">🗑️ Padam Semua History</button>${!isPro?'<button class="btn" onclick="unlockPro()">Unlock Semua - RM9.90 Sekali Sahaja</button>':''}</div>`;
+}
+if(page==='settings'){
+$('main').innerHTML=`<div class="panel"><h2>Settings ⚙️</h2><p>Status: <b>${isPro?'PRO ✓ - Semua Unlock Selamanya':'FREE - Loan & Kahwin terkunci'}</b></p>${!isPro?'<button class="btn" onclick="unlockPro()">Unlock Semua - RM9.90 Sekali Sahaja</button><p class="small">Kod test: PRO2026 • Tiada bayaran bulanan</p>':'<button class="btn green" onclick="toast(\'Kau dah PRO ✓\')">PRO Aktif ✓ - Semua Unlock</button>'}<button class="btn dark" onclick="clearHistory()">Padam History</button><button class="btn dark" onclick="if(confirm('Reset PRO?')){localStorage.removeItem('uniclc_pro');location.reload()}">Reset PRO (Untuk Test)</button></div>`;
+}
+}
+
+function updateCalc(){$('calcScreen').textContent=calcExpr||'0'}
+function calcAdd(v){calcExpr+=v;updateCalc()}
+function calcClear(){calcExpr='';updateCalc()}
+function calcBack(){calcExpr=calcExpr.slice(0,-1);updateCalc()}
+function toggleSci(){sci=!sci;render()}
+function calcEq(){try{let r=eval(calcExpr);$('calcHistory').textContent=calcExpr+' =';saveHistory('Calc',calcExpr+' = '+fmt(r),'Kalkulator biasa');calcExpr=String(Math.round(r*1000000)/1000000);updateCalc()}catch(e){toast('Pengiraan salah')}}
+
+const CURS=['MYR','USD','SGD','THB','IDR','JPY','CNY','EUR','GBP','AUD','KRW','INR','AED','SAR'];
+function curOptions(sel){return CURS.map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}
+let rates={USD:1};
+async function loadRates(){try{const s=localStorage.getItem('uniclc_rates');if(s)rates=JSON.parse(s);const res=await fetch('https://open.er-api.com/v6/latest/USD');const d=await res.json();if(d.rates){rates=d.rates;localStorage.setItem('uniclc_rates',JSON.stringify(rates))}if($('rateInfo'))$('rateInfo').textContent='Live rate • 1 USD = RM '+(rates.MYR||'-');}catch(e){if($('rateInfo'))$('rateInfo').textContent='Offline • Guna rate terakhir'}convertMoney();}
+function convertMoney(){if(!$('amt'))return;let a=parseFloat($('amt').value||0),f=$('fromCur').value,t=$('toCur').value;let out=(a/(rates[f]||1))*(rates[t]||1);$('moneyResult').textContent=fmt(out)+' '+t;$('moneyRate').textContent=fmt(a)+' '+f+' = '+fmt(out)+' '+t;}
+function saveMoneyHistory(){saveHistory('Money',$('amt').value+' '+$('fromCur').value+' → '+$('moneyResult').textContent,'Money Converter');toast('Disimpan ke History ✓')}
+function swapCur(){let f=$('fromCur').value;$('fromCur').value=$('toCur').value;$('toCur').value=f;convertMoney()}
+function quickMoney(v){$('amt').value=v;$('fromCur').value='MYR';convertMoney()}
+
+let lastSplit=null;
+function calcSplit(){let total=parseFloat($('spTotal').value||0),pax=parseFloat($('spPax').value||1),sst=parseFloat($('spSST').value||0),svc=parseFloat($('spSvc').value||0),tips=parseFloat($('spTips').value||0);let sstAmt=total*sst/100,svcAmt=total*svc/100,grand=total+sstAmt+svcAmt+tips,per=grand/pax;lastSplit={total,pax,grand,per};$('splitResult').innerHTML=`<b>RM ${fmt(per)} sorang</b><span>Bil RM ${fmt(total)} + SST RM ${fmt(sstAmt)} + Service RM ${fmt(svcAmt)} + Tips RM ${fmt(tips)} = Total RM ${fmt(grand)} • Bahagi ${pax} orang</span>`;saveHistory('Split','RM '+fmt(per)+' sorang • Total RM '+fmt(grand),'Bil RM '+fmt(total)+' • '+pax+' orang');toast('Disimpan ke History ✓')}
+function shareSplit(){if(!lastSplit){toast('Kira dulu baru share');return}let t=`🍽️ SPLIT BILL - UniCalc%0A%0ABil: RM ${fmt(lastSplit.total)}%0ATotal: RM ${fmt(lastSplit.grand)}%0ABahagi ${lastSplit.pax} orang%0A👉 Sorang bayar: RM ${fmt(lastSplit.per)}`;window.open('https://wa.me/?text='+t,'_blank')}
+
+let lastGaji=null;
+function calcGaji(){let kasar=parseFloat($('gjKas').value||0),ot=parseFloat($('gjOT').value||0),epfOn=$('gjEPF').value==='yes';let gross=kasar+ot;let kwsp=epfOn?gross*0.11:0;let socso=Math.min(gross*0.005,40);let eis=gross*0.002;let pcb=gross>4000?gross*0.03:0;let bersih=gross-kwsp-socso-eis-pcb;lastGaji={gross,kwsp,socso,eis,pcb,bersih};$('gajiResult').innerHTML=`<b>RM ${fmt(bersih)} bersih</b><span>Gaji kasar RM ${fmt(gross)} - KWSP RM ${fmt(kwsp)} - SOCSO RM ${fmt(socso)} - EIS RM ${fmt(eis)} - PCB anggaran RM ${fmt(pcb)}</span>`;saveHistory('Gaji','Bersih RM '+fmt(bersih)+' / bulan','Kasar RM '+fmt(gross)+' • KWSP RM '+fmt(kwsp));toast('Disimpan ke History ✓')}
+
+let lastKahwin=null;
+function calcKahwin(){let dewan=parseFloat($('kwDewan').value||0),pax=parseFloat($('kwPax').value||0),katHarga=parseFloat($('kwKatering').value||0);let katering=pax*katHarga;let hantaran=parseFloat($('kwHantaran').value||0),baju=parseFloat($('kwBaju').value||0),photo=parseFloat($('kwPhoto').value||0),deco=parseFloat($('kwDeco').value||0),lain=parseFloat($('kwLain').value||0);let total=dewan+katering+hantaran+baju+photo+deco+lain;let perHead=pax>0?total/pax:0;lastKahwin={total,perHead,pax,dewan,katering,hantaran};$('kahwinResult').innerHTML=`<b>RM ${fmt(total)} total</b><span>Dewan RM ${fmt(dewan)} + Katering RM ${fmt(katering)} (${pax} pax) + Hantaran RM ${fmt(hantaran)} + Baju RM ${fmt(baju)} + Photo RM ${fmt(photo)} + Deco RM ${fmt(deco)} + Lain RM ${fmt(lain)}<br>👉 RM ${fmt(perHead)} per kepala</span>`;saveHistory('Kahwin','Total RM '+fmt(total)+' • '+pax+' pax','Per head RM '+fmt(perHead));toast('Disimpan ke History ✓')}
+function shareKahwin(){if(!lastKahwin){toast('Kira dulu baru share');return}let t=`💍 BAJET KAHWIN - UniCalc%0A%0ATotal: RM ${fmt(lastKahwin.total)}%0AJemputan: ${lastKahwin.pax} orang%0APer head: RM ${fmt(lastKahwin.perHead)}`;window.open('https://wa.me/?text='+t,'_blank')}
+
+function calcLoan(){let total=parseFloat($('loanAmt').value||0)-parseFloat($('loanDown').value||0);let r=parseFloat($('loanRate').value||0)/100/12,n=parseFloat($('loanYear').value||0)*12;let m=total*r/(1-Math.pow(1+r,-n));$('loanResult').innerHTML=`<b>RM ${fmt(m)} / bulan</b><span>Pinjam RM ${fmt(total)} • ${n} bulan • Total RM ${fmt(m*n)}</span>`;saveHistory('Loan','RM '+fmt(m)+' / bulan','Loan RM '+fmt(total)+' • '+($('loanYear').value)+' tahun');toast('Disimpan ke History ✓')}
+function calcBMI(){let w=parseFloat($('w').value),h=parseFloat($('h').value)/100,age=parseFloat($('age').value),sex=$('sex').value;let bmi=w/(h*h),cat=bmi<18.5?'Kurus':bmi<25?'Normal':bmi<30?'Lebih Berat':'Obes';let bmr=sex==='m'?10*w+6.25*h*100-5*age+5:10*w+6.25*h*100-5*age-161;$('bmiResult').innerHTML=`<b>BMI ${bmi.toFixed(1)} • ${cat}</b><span>BMR ${Math.round(bmr)} kalori sehari</span>`;saveHistory('BMI','BMI '+bmi.toFixed(1)+' • '+cat,'Berat '+w+'kg • Tinggi '+($('h').value)+'cm')}
+
+const UNITS={length:[['km',1],['m',1000],['batu (mile)',0.621371],['kaki (ft)',3280.84]],weight:[['kg',1],['gram',1000],['paun (lb)',2.20462],['tan',0.001]],temp:[['C',0],['F',0]],speed:[['km/j',1],['mph',0.621371],['m/s',0.277778]]};
+function renderUnitOpts(){let t=$('unitType').value;$('unitOpts').innerHTML=`<label>Dari</label><select id="uFrom" onchange="convertUnit()">${UNITS[t].map(u=>`<option>${u[0]}</option>`).join('')}</select><label>Ke</label><select id="uTo" onchange="convertUnit()">${UNITS[t].map((u,i)=>`<option ${i===1?'selected':''}>${u[0]}</option>`).join('')}</select>`;convertUnit();}
+function convertUnit(){let t=$('unitType').value,v=parseFloat($('unitVal').value||0),f=$('uFrom').value,to=$('uTo').value;if(t==='temp'){let c=f==='C'?v:(v-32)*5/9;let out=to==='C'?c:c*9/5+32;$('unitResult').textContent=fmt(out)+' '+to;$('unitLabel').textContent=v+' '+f+' = '+fmt(out)+' '+to;return}let arr=UNITS[t],fv=arr.find(x=>x[0]===f)[1],tv=arr.find(x=>x[0]===to)[1];let out=v/fv*tv;$('unitResult').textContent=fmt(out)+' '+to;$('unitLabel').textContent=v+' '+f+' = '+fmt(out)+' '+to;}
+document.addEventListener('DOMContentLoaded',()=>{renderNav();render()});
+</script>
+</body>
+</html>
