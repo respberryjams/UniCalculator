@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#ffde59">
 <title>UniCalc - Universal Calculator</title>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#fff8e7;background-image:radial-gradient(#ffd9a0 1.5px, transparent 1.5px);background-size:22px 22px;color:#1a1a1a;font-family:"Patrick Hand",cursive;padding-bottom:100px}
@@ -27,6 +28,7 @@ input,select{width:100%;padding:12px;border-radius:14px;border:3px solid #000;ba
 .btn.dark{background:#fff;color:#000}
 .btn.green{background:#2c9e4b}
 .btn.blue{background:#2196f3}
+.btn.pink{background:#e91e63}
 .result{background:#ffde59;border:3px solid #000;border-radius:16px;padding:14px;margin-top:12px;box-shadow:3px 3px 0 #000}
 .result b{font-family:"Bangers";font-size:38px;display:block;letter-spacing:1px}
 .result span{font-size:16px;font-weight:bold}
@@ -54,7 +56,7 @@ input,select{width:100%;padding:12px;border-radius:14px;border:3px solid #000;ba
 <div class="wrap">
 <div class="tabs" id="tabs"></div>
 <main id="main"></main>
-<p class="small">Bayar sekali RM9.90, guna semua fungsi selamanya. Tiada subscription bulanan.</p>
+<p class="small">Bayar sekali RM9.90, guna semua fungsi selamanya. PDF boleh download & forward ke WhatsApp.</p>
 </div>
 <nav class="bnav" id="bnav"></nav>
 <script>
@@ -69,16 +71,76 @@ function saveHistory(type,title,detail){history.unshift({type,title,detail,time:
 function clearHistory(){history=[];localStorage.removeItem('uniclc_history');render();toast('History dipadam')}
 function reuseHistory(i){let h=history[i];if(!h)return;if(h.type==='Money')page='money';if(h.type==='Loan')page='loan';if(h.type==='BMI')page='health';if(h.type==='Split')page='split';if(h.type==='Gaji')page='gaji';if(h.type==='Kahwin')page='kahwin';renderNav();render();toast('Dibuka dari History: '+h.title)}
 
-/* BAYAR SEKALI = UNLOCK SEMUA */
 function unlockPro(){let code=prompt('Masukkan kod Pro (TEST: PRO2026)\n\nBayar sekali RM9.90 = Unlock SEMUA fungsi selamanya.');if(!code)return;if(code.trim().toUpperCase()==='PRO2026'){isPro=true;localStorage.setItem('uniclc_pro','1');renderNav();render();toast('🎉 Tahniah! Semua fungsi dah unlock selamanya')}else toast('Kod salah')}
-function lockPro(title){
-  if(isPro) return '';
-  return `<div class="lock-box"><div class="lock-blur"><div style="font-size:48px">🔒</div><p>${title} terkunci</p><div class="result"><b>RM 0</b><span>Blur preview</span></div></div><div class="lock-overlay"><div class="lock-card"><div style="font-size:32px">🔒</div><b>Bayar Sekali - RM9.90</b><p class="small">Bukan bulanan. Bayar sekali, unlock SEMUA: Loan + Kahwin + Buang Iklan + History Tanpa Had, selamanya.</p><button class="btn" onclick="unlockPro()">Unlock Semua - RM9.90</button><button class="btn dark" onclick="go('history')">Tengok History Dulu</button></div></div></div>`;
-}
+function lockPro(title){if(isPro) return '';return `<div class="lock-box"><div class="lock-blur"><div style="font-size:48px">🔒</div><p>${title} terkunci</p><div class="result"><b>RM 0</b><span>Blur preview</span></div></div><div class="lock-overlay"><div class="lock-card"><div style="font-size:32px">🔒</div><b>Bayar Sekali - RM9.90</b><p class="small">Bukan bulanan. Bayar sekali, unlock SEMUA: Loan + Kahwin + Buang Iklan + History Tanpa Had, selamanya.</p><button class="btn" onclick="unlockPro()">Unlock Semua - RM9.90</button><button class="btn dark" onclick="go('history')">Tengok History Dulu</button></div></div></div>`;}
 function proBadgeHTML(){return isPro?'<span class="pro-badge">PRO ✓</span>':'<span class="pro-badge" style="background:#fff;color:#000">FREE</span>'}
 const PAGES=[['calc','🧮 Kalkulator'],['money','💱 Duit'],['split','🍽️ Split Bill'],['gaji','💰 Gaji'],['loan','🏦 Loan 🔒'],['kahwin','💍 Kahwin 🔒'],['health','❤️ Kesihatan'],['unit','📏 Unit'],['history','🕘 History']];
 function renderNav(){$('proBadge').innerHTML=proBadgeHTML();$('tabs').innerHTML=PAGES.map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');$('bnav').innerHTML=[['calc','🧮 Kalkulator'],['split','🍽️ Split'],['gaji','💰 Gaji'],['history','🕘 History']].map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');}
 function go(p){page=p;renderNav();render()}
+
+/* ===== PDF CANTIK - DESIGN UTAMA ===== */
+function makePDF({title, emoji, subtitle, rows, totalLabel, totalValue, footer}){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a5'}); // A5 - ngam untuk WhatsApp
+  const W = 148, H = 210;
+  // Background cream
+  doc.setFillColor(255,248,231); doc.rect(0,0,W,H,'F');
+  // Header kuning
+  doc.setFillColor(255,222,89); doc.rect(0,0,W,42,'F');
+  doc.setDrawColor(0,0,0); doc.setLineWidth(1); doc.line(0,42,W,42);
+  // Logo + Tajuk
+  doc.setFont('helvetica','bold'); doc.setFontSize(26); doc.setTextColor(0,0,0);
+  doc.text('UniCalc', 12, 20);
+  doc.setFontSize(11); doc.setTextColor(214,61,0);
+  doc.text('SEGALA PENGIRAAN DALAM SATU APP', 12, 28);
+  doc.setFontSize(10); doc.setTextColor(0,0,0);
+  doc.text(new Date().toLocaleDateString('en-MY',{day:'2-digit',month:'long',year:'numeric'}), 12, 35);
+  // Tajuk dokumen
+  doc.setFontSize(22); doc.setTextColor(0,0,0);
+  doc.text(`${emoji}  ${title}`, 12, 56);
+  doc.setFontSize(11); doc.setTextColor(100,100,100);
+  doc.text(subtitle, 12, 63);
+  doc.setDrawColor(255,106,19); doc.setLineWidth(1.2); doc.line(12,67,W-12,67);
+  // Rows
+  let y = 76;
+  doc.setFontSize(12);
+  rows.forEach((r,i)=>{
+    if(i%2===0){ doc.setFillColor(255,255,255); doc.roundedRect(12, y-5, W-24, 9, 2, 2, 'F'); }
+    doc.setTextColor(0,0,0); doc.setFont('helvetica','normal');
+    doc.text(r.label, 15, y+1);
+    doc.setFont('helvetica','bold');
+    doc.text(r.value, W-15, y+1, {align:'right'});
+    y += 12;
+  });
+  // Total box
+  y += 4;
+  doc.setFillColor(255,106,19); doc.roundedRect(12, y-6, W-24, 18, 4, 4, 'F');
+  doc.setDrawColor(0,0,0); doc.setLineWidth(0.8); doc.roundedRect(12, y-6, W-24, 18, 4, 4, 'S');
+  doc.setTextColor(255,255,255); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text(totalLabel.toUpperCase(), 15, y+1);
+  doc.setFontSize(18);
+  doc.text(totalValue, W-15, y+4, {align:'right'});
+  // Footer
+  y += 28;
+  doc.setFontSize(9); doc.setTextColor(120,120,120); doc.setFont('helvetica','normal');
+  doc.text(footer || 'Dikira dengan UniCalc • Bayar sekali RM9.90 - Unlock Semua Fungsi', 12, y);
+  doc.text('Terima kasih kerana guna UniCalc!', 12, y+6);
+  doc.setFontSize(8);
+  doc.text('Screenshot / forward PDF ni ke WhatsApp group untuk split sama-sama.', 12, y+12);
+  return doc;
+}
+async function sharePDF(doc, filename, waText){
+  const blob = doc.output('blob');
+  const file = new File([blob], filename, {type:'application/pdf'});
+  // Cuba Share API (Android Chrome boleh share PDF terus)
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:'UniCalc', text: waText}); toast('PDF dah share ✓'); return; }catch(e){}
+  }
+  // Fallback: download + buka WhatsApp
+  doc.save(filename);
+  toast('PDF dah download - forward kat WhatsApp ya');
+  setTimeout(()=>{ window.open('https://wa.me/?text='+encodeURIComponent(waText + ' (PDF dah download, forwardkan sekali ya)'),'_blank'); }, 600);
+}
 
 function render(){
 if(page==='calc'){
@@ -88,18 +150,18 @@ if(page==='money'){
 $('main').innerHTML=`<div class="panel"><h2>Money Converter 💱</h2><p class="small" id="rateInfo">Loading live rate...</p><label>Dari</label><select id="fromCur">${curOptions('MYR')}</select><label>Ke</label><select id="toCur">${curOptions('USD')}</select><label>Jumlah</label><input type="number" id="amt" value="100" oninput="convertMoney()"><button class="btn" onclick="swapCur()">⇅ Swap</button><div class="result"><b id="moneyResult">-</b><span id="moneyRate"></span></div><button class="btn green" onclick="saveMoneyHistory()">💾 Save Ke History</button><div class="row"><button class="btn dark" onclick="quickMoney(10)">RM10</button><button class="btn dark" onclick="quickMoney(100)">RM100</button><button class="btn dark" onclick="quickMoney(1000)">RM1000</button></div></div>`;loadRates();convertMoney();
 }
 if(page==='split'){
-$('main').innerHTML=`<div class="panel"><h2>Split Bill 🍽️</h2><p class="small">Makan kat mana pun tak gaduh dah. Siap SST + Service Charge.</p><label>Total Bil (RM)</label><input type="number" id="spTotal" value="350"><label>Bahagi Berapa Orang</label><input type="number" id="spPax" value="7"><label>SST (%)</label><input type="number" id="spSST" value="6"><label>Service Charge (%)</label><input type="number" id="spSvc" value="10"><label>Tips (RM) - optional</label><input type="number" id="spTips" value="0"><button class="btn" onclick="calcSplit()">Kira Sorang Bayar Berapa</button><div class="result" id="splitResult"><b>-</b><span>Isi dan tekan Kira</span></div><button class="btn blue" onclick="shareSplit()">📤 Share Ke WhatsApp</button></div>`;
+$('main').innerHTML=`<div class="panel"><h2>Split Bill 🍽️</h2><p class="small">Makan kat mana pun tak gaduh dah. Siap SST + Service Charge.</p><label>Total Bil (RM)</label><input type="number" id="spTotal" value="350"><label>Bahagi Berapa Orang</label><input type="number" id="spPax" value="7"><label>SST (%)</label><input type="number" id="spSST" value="6"><label>Service Charge (%)</label><input type="number" id="spSvc" value="10"><label>Tips (RM) - optional</label><input type="number" id="spTips" value="0"><button class="btn" onclick="calcSplit()">Kira Sorang Bayar Berapa</button><div class="result" id="splitResult"><b>-</b><span>Isi dan tekan Kira</span></div><button class="btn pink" onclick="shareSplitPDF()">📄 Download PDF Cantik + Share WhatsApp</button><button class="btn blue" onclick="shareSplit()">💬 Share Text WhatsApp Sahaja</button></div>`;
 }
 if(page==='gaji'){
-$('main').innerHTML=`<div class="panel"><h2>Gaji Bersih 💰</h2><p class="small">Gaji kasar nampak besar, tapi masuk bank berapa je?</p><label>Gaji Kasar Sebulan (RM)</label><input type="number" id="gjKas" value="4500"><label>OT / Elaun (RM)</label><input type="number" id="gjOT" value="300"><label>Umur</label><select id="gjUmur"><option value="under60">Bawah 60 tahun</option><option value="over60">60 tahun ke atas</option></select><label>Ada EPF? (KWSP)</label><select id="gjEPF"><option value="yes">Ya - Potong KWSP</option><option value="no">Tidak</option></select><button class="btn" onclick="calcGaji()">Kira Gaji Bersih</button><div class="result" id="gajiResult"><b>-</b><span>Isi dan tekan Kira</span></div><p class="small">Anggaran: KWSP pekerja 11%, SOCSO + EIS ikut jadual PERKESO, cukai PCB anggaran kasar.</p></div>`;
+$('main').innerHTML=`<div class="panel"><h2>Gaji Bersih 💰</h2><p class="small">Gaji kasar nampak besar, tapi masuk bank berapa je?</p><label>Gaji Kasar Sebulan (RM)</label><input type="number" id="gjKas" value="4500"><label>OT / Elaun (RM)</label><input type="number" id="gjOT" value="300"><label>Umur</label><select id="gjUmur"><option value="under60">Bawah 60 tahun</option><option value="over60">60 tahun ke atas</option></select><label>Ada EPF? (KWSP)</label><select id="gjEPF"><option value="yes">Ya - Potong KWSP</option><option value="no">Tidak</option></select><button class="btn" onclick="calcGaji()">Kira Gaji Bersih</button><div class="result" id="gajiResult"><b>-</b><span>Isi dan tekan Kira</span></div><button class="btn pink" onclick="shareGajiPDF()">📄 Download Slip Gaji PDF</button><p class="small">Anggaran: KWSP pekerja 11%, SOCSO + EIS ikut jadual PERKESO, cukai PCB anggaran kasar.</p></div>`;
 }
 if(page==='kahwin'){
 if(!isPro){$('main').innerHTML=`<div class="panel"><h2>Kalkulator Kahwin 💍</h2>${lockPro('Kalkulator Kahwin')}</div>`;return}
-$('main').innerHTML=`<div class="panel"><h2>Kalkulator Kahwin 💍 <span class="pro-badge">PRO</span></h2><p class="small">Jangan sampai bajet lari. Isi semua, dia totalkan.</p><label>Dewan / Khemah (RM)</label><input type="number" id="kwDewan" value="5000"><label>Katering - Jemputan (orang)</label><input type="number" id="kwPax" value="500"><label>Katering - Harga Seorang (RM)</label><input type="number" id="kwKatering" value="18"><label>Hantaran / Mas Kahwin (RM)</label><input type="number" id="kwHantaran" value="10000"><label>Baju Pengantin + Makeup (RM)</label><input type="number" id="kwBaju" value="3000"><label>Photographer + Videographer (RM)</label><input type="number" id="kwPhoto" value="2500"><label>Pelamin + Deco (RM)</label><input type="number" id="kwDeco" value="2000"><label>Lain-lain - DJ / Kad / Doorgift (RM)</label><input type="number" id="kwLain" value="1500"><button class="btn" onclick="calcKahwin()">Kira Total Kahwin</button><div class="result" id="kahwinResult"><b>-</b><span>Isi dan tekan Kira</span></div><button class="btn blue" onclick="shareKahwin()">📤 Share Bajet Ke Pasangan</button></div>`;
+$('main').innerHTML=`<div class="panel"><h2>Kalkulator Kahwin 💍 <span class="pro-badge">PRO</span></h2><p class="small">Jangan sampai bajet lari. Isi semua, dia totalkan.</p><label>Dewan / Khemah (RM)</label><input type="number" id="kwDewan" value="5000"><label>Katering - Jemputan (orang)</label><input type="number" id="kwPax" value="500"><label>Katering - Harga Seorang (RM)</label><input type="number" id="kwKatering" value="18"><label>Hantaran / Mas Kahwin (RM)</label><input type="number" id="kwHantaran" value="10000"><label>Baju Pengantin + Makeup (RM)</label><input type="number" id="kwBaju" value="3000"><label>Photographer + Videographer (RM)</label><input type="number" id="kwPhoto" value="2500"><label>Pelamin + Deco (RM)</label><input type="number" id="kwDeco" value="2000"><label>Lain-lain - DJ / Kad / Doorgift (RM)</label><input type="number" id="kwLain" value="1500"><button class="btn" onclick="calcKahwin()">Kira Total Kahwin</button><div class="result" id="kahwinResult"><b>-</b><span>Isi dan tekan Kira</span></div><button class="btn pink" onclick="shareKahwinPDF()">📄 Download Bajet Kahwin PDF</button><button class="btn blue" onclick="shareKahwin()">💬 Share Text WhatsApp Sahaja</button></div>`;
 }
 if(page==='loan'){
 if(!isPro){$('main').innerHTML=`<div class="panel"><h2>Loan Kereta / Rumah</h2>${lockPro('Loan')}</div>`;return}
-$('main').innerHTML=`<div class="panel"><h2>Loan Kereta / Rumah <span class="pro-badge">PRO</span></h2><label>Harga / Loan (RM)</label><input type="number" id="loanAmt" value="50000"><label>Downpayment (RM)</label><input type="number" id="loanDown" value="5000"><label>Interest Setahun (%)</label><input type="number" id="loanRate" value="3.5" step="0.1"><label>Tahun</label><input type="number" id="loanYear" value="7"><button class="btn" onclick="calcLoan()">Kira Ansuran</button><div class="result" id="loanResult"><b>-</b><span>Isi semua dan tekan Kira</span></div></div>`;
+$('main').innerHTML=`<div class="panel"><h2>Loan Kereta / Rumah <span class="pro-badge">PRO</span></h2><label>Harga / Loan (RM)</label><input type="number" id="loanAmt" value="50000"><label>Downpayment (RM)</label><input type="number" id="loanDown" value="5000"><label>Interest Setahun (%)</label><input type="number" id="loanRate" value="3.5" step="0.1"><label>Tahun</label><input type="number" id="loanYear" value="7"><button class="btn" onclick="calcLoan()">Kira Ansuran</button><div class="result" id="loanResult"><b>-</b><span>Isi semua dan tekan Kira</span></div><button class="btn pink" onclick="shareLoanPDF()">📄 Download Loan PDF</button></div>`;
 }
 if(page==='health'){
 $('main').innerHTML=`<div class="panel"><h2>BMI + Kalori</h2><label>Berat (kg)</label><input type="number" id="w" value="70"><label>Tinggi (cm)</label><input type="number" id="h" value="170"><label>Umur</label><input type="number" id="age" value="25"><label>Jantina</label><select id="sex"><option value="m">Lelaki</option><option value="f">Perempuan</option></select><button class="btn" onclick="calcBMI()">Kira BMI</button><div class="result" id="bmiResult"><b>-</b><span>BMI + BMR</span></div></div>`;
@@ -131,18 +193,55 @@ function saveMoneyHistory(){saveHistory('Money',$('amt').value+' '+$('fromCur').
 function swapCur(){let f=$('fromCur').value;$('fromCur').value=$('toCur').value;$('toCur').value=f;convertMoney()}
 function quickMoney(v){$('amt').value=v;$('fromCur').value='MYR';convertMoney()}
 
+/* SPLIT */
 let lastSplit=null;
-function calcSplit(){let total=parseFloat($('spTotal').value||0),pax=parseFloat($('spPax').value||1),sst=parseFloat($('spSST').value||0),svc=parseFloat($('spSvc').value||0),tips=parseFloat($('spTips').value||0);let sstAmt=total*sst/100,svcAmt=total*svc/100,grand=total+sstAmt+svcAmt+tips,per=grand/pax;lastSplit={total,pax,grand,per};$('splitResult').innerHTML=`<b>RM ${fmt(per)} sorang</b><span>Bil RM ${fmt(total)} + SST RM ${fmt(sstAmt)} + Service RM ${fmt(svcAmt)} + Tips RM ${fmt(tips)} = Total RM ${fmt(grand)} • Bahagi ${pax} orang</span>`;saveHistory('Split','RM '+fmt(per)+' sorang • Total RM '+fmt(grand),'Bil RM '+fmt(total)+' • '+pax+' orang');toast('Disimpan ke History ✓')}
-function shareSplit(){if(!lastSplit){toast('Kira dulu baru share');return}let t=`🍽️ SPLIT BILL - UniCalc%0A%0ABil: RM ${fmt(lastSplit.total)}%0ATotal: RM ${fmt(lastSplit.grand)}%0ABahagi ${lastSplit.pax} orang%0A👉 Sorang bayar: RM ${fmt(lastSplit.per)}`;window.open('https://wa.me/?text='+t,'_blank')}
+function calcSplit(){let total=parseFloat($('spTotal').value||0),pax=parseFloat($('spPax').value||1),sst=parseFloat($('spSST').value||0),svc=parseFloat($('spSvc').value||0),tips=parseFloat($('spTips').value||0);let sstAmt=total*sst/100,svcAmt=total*svc/100,grand=total+sstAmt+svcAmt+tips,per=grand/pax;lastSplit={total,pax,sst,svc,tips,sstAmt,svcAmt,grand,per};$('splitResult').innerHTML=`<b>RM ${fmt(per)} sorang</b><span>Bil RM ${fmt(total)} + SST RM ${fmt(sstAmt)} + Service RM ${fmt(svcAmt)} + Tips RM ${fmt(tips)} = Total RM ${fmt(grand)} • Bahagi ${pax} orang</span>`;saveHistory('Split','RM '+fmt(per)+' sorang • Total RM '+fmt(grand),'Bil RM '+fmt(total)+' • '+pax+' orang');toast('Disimpan ke History ✓')}
+function shareSplit(){if(!lastSplit){toast('Kira dulu baru share');return}let t=`🍽️ SPLIT BILL - UniCalc\n\nBil: RM ${fmt(lastSplit.total)}\nTotal: RM ${fmt(lastSplit.grand)}\nBahagi ${lastSplit.pax} orang\n👉 Sorang bayar: RM ${fmt(lastSplit.per)}`;window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+async function shareSplitPDF(){
+  if(!lastSplit){toast('Kira dulu baru download PDF');return}
+  const doc = makePDF({title:'Split Bill', emoji:'', subtitle:`Bahagi ${lastSplit.pax} orang • ${new Date().toLocaleDateString('en-MY')}`,
+    rows:[{label:'Bil Makan',value:'RM '+fmt(lastSplit.total)},{label:`SST (${lastSplit.sst}%)`,value:'RM '+fmt(lastSplit.sstAmt)},{label:`Service Charge (${lastSplit.svc}%)`,value:'RM '+fmt(lastSplit.svcAmt)},{label:'Tips',value:'RM '+fmt(lastSplit.tips)},{label:`Bahagi`,value:lastSplit.pax+' orang'}],
+    totalLabel:`Sorang Bayar`, totalValue:'RM '+fmt(lastSplit.per),
+    footer:'Total bil RM '+fmt(lastSplit.grand)+' dibahagi sama rata.'});
+  await sharePDF(doc, 'UniCalc-Split-Bill.pdf', `🍽️ Split Bill - Sorang RM ${fmt(lastSplit.per)} | Total RM ${fmt(lastSplit.grand)}`);
+}
 
-let lastGaji=null;
-function calcGaji(){let kasar=parseFloat($('gjKas').value||0),ot=parseFloat($('gjOT').value||0),epfOn=$('gjEPF').value==='yes';let gross=kasar+ot;let kwsp=epfOn?gross*0.11:0;let socso=Math.min(gross*0.005,40);let eis=gross*0.002;let pcb=gross>4000?gross*0.03:0;let bersih=gross-kwsp-socso-eis-pcb;lastGaji={gross,kwsp,socso,eis,pcb,bersih};$('gajiResult').innerHTML=`<b>RM ${fmt(bersih)} bersih</b><span>Gaji kasar RM ${fmt(gross)} - KWSP RM ${fmt(kwsp)} - SOCSO RM ${fmt(socso)} - EIS RM ${fmt(eis)} - PCB anggaran RM ${fmt(pcb)}</span>`;saveHistory('Gaji','Bersih RM '+fmt(bersih)+' / bulan','Kasar RM '+fmt(gross)+' • KWSP RM '+fmt(kwsp));toast('Disimpan ke History ✓')}
+/* GAJI */
+let lastGaji=null, lastLoan=null;
+function calcGaji(){let kasar=parseFloat($('gjKas').value||0),ot=parseFloat($('gjOT').value||0),epfOn=$('gjEPF').value==='yes';let gross=kasar+ot;let kwsp=epfOn?gross*0.11:0;let socso=Math.min(gross*0.005,40);let eis=gross*0.002;let pcb=gross>4000?gross*0.03:0;let bersih=gross-kwsp-socso-eis-pcb;lastGaji={gross,kwsp,socso,eis,pcb,bersih,kasar,ot};$('gajiResult').innerHTML=`<b>RM ${fmt(bersih)} bersih</b><span>Gaji kasar RM ${fmt(gross)} - KWSP RM ${fmt(kwsp)} - SOCSO RM ${fmt(socso)} - EIS RM ${fmt(eis)} - PCB anggaran RM ${fmt(pcb)}</span>`;saveHistory('Gaji','Bersih RM '+fmt(bersih)+' / bulan','Kasar RM '+fmt(gross)+' • KWSP RM '+fmt(kwsp));toast('Disimpan ke History ✓')}
+async function shareGajiPDF(){
+  if(!lastGaji){toast('Kira dulu baru download PDF');return}
+  const doc = makePDF({title:'Slip Gaji Bersih', emoji:'', subtitle:'Anggaran Gaji Masuk Bank',
+    rows:[{label:'Gaji Kasar',value:'RM '+fmt(lastGaji.kasar)},{label:'OT / Elaun',value:'RM '+fmt(lastGaji.ot)},{label:'KWSP (11%)',value:'- RM '+fmt(lastGaji.kwsp)},{label:'SOCSO',value:'- RM '+fmt(lastGaji.socso)},{label:'EIS',value:'- RM '+fmt(lastGaji.eis)},{label:'PCB (anggaran)',value:'- RM '+fmt(lastGaji.pcb)}],
+    totalLabel:'Gaji Bersih Masuk Bank', totalValue:'RM '+fmt(lastGaji.bersih),
+    footer:'Anggaran sahaja. Sila rujuk slip gaji / LHDN untuk angka tepat.'});
+  await sharePDF(doc, 'UniCalc-Slip-Gaji.pdf', `💰 Gaji bersih saya RM ${fmt(lastGaji.bersih)} sebulan`);
+}
 
+/* KAHWIN */
 let lastKahwin=null;
-function calcKahwin(){let dewan=parseFloat($('kwDewan').value||0),pax=parseFloat($('kwPax').value||0),katHarga=parseFloat($('kwKatering').value||0);let katering=pax*katHarga;let hantaran=parseFloat($('kwHantaran').value||0),baju=parseFloat($('kwBaju').value||0),photo=parseFloat($('kwPhoto').value||0),deco=parseFloat($('kwDeco').value||0),lain=parseFloat($('kwLain').value||0);let total=dewan+katering+hantaran+baju+photo+deco+lain;let perHead=pax>0?total/pax:0;lastKahwin={total,perHead,pax,dewan,katering,hantaran};$('kahwinResult').innerHTML=`<b>RM ${fmt(total)} total</b><span>Dewan RM ${fmt(dewan)} + Katering RM ${fmt(katering)} (${pax} pax) + Hantaran RM ${fmt(hantaran)} + Baju RM ${fmt(baju)} + Photo RM ${fmt(photo)} + Deco RM ${fmt(deco)} + Lain RM ${fmt(lain)}<br>👉 RM ${fmt(perHead)} per kepala</span>`;saveHistory('Kahwin','Total RM '+fmt(total)+' • '+pax+' pax','Per head RM '+fmt(perHead));toast('Disimpan ke History ✓')}
-function shareKahwin(){if(!lastKahwin){toast('Kira dulu baru share');return}let t=`💍 BAJET KAHWIN - UniCalc%0A%0ATotal: RM ${fmt(lastKahwin.total)}%0AJemputan: ${lastKahwin.pax} orang%0APer head: RM ${fmt(lastKahwin.perHead)}`;window.open('https://wa.me/?text='+t,'_blank')}
+function calcKahwin(){let dewan=parseFloat($('kwDewan').value||0),pax=parseFloat($('kwPax').value||0),katHarga=parseFloat($('kwKatering').value||0);let katering=pax*katHarga;let hantaran=parseFloat($('kwHantaran').value||0),baju=parseFloat($('kwBaju').value||0),photo=parseFloat($('kwPhoto').value||0),deco=parseFloat($('kwDeco').value||0),lain=parseFloat($('kwLain').value||0);let total=dewan+katering+hantaran+baju+photo+deco+lain;let perHead=pax>0?total/pax:0;lastKahwin={total,perHead,pax,dewan,katering,hantaran,baju,photo,deco,lain,katHarga};$('kahwinResult').innerHTML=`<b>RM ${fmt(total)} total</b><span>Dewan RM ${fmt(dewan)} + Katering RM ${fmt(katering)} (${pax} pax) + Hantaran RM ${fmt(hantaran)} + Baju RM ${fmt(baju)} + Photo RM ${fmt(photo)} + Deco RM ${fmt(deco)} + Lain RM ${fmt(lain)}<br>👉 RM ${fmt(perHead)} per kepala</span>`;saveHistory('Kahwin','Total RM '+fmt(total)+' • '+pax+' pax','Per head RM '+fmt(perHead));toast('Disimpan ke History ✓')}
+function shareKahwin(){if(!lastKahwin){toast('Kira dulu baru share');return}let t=`💍 BAJET KAHWIN - UniCalc\n\nTotal: RM ${fmt(lastKahwin.total)}\nJemputan: ${lastKahwin.pax} orang\nPer head: RM ${fmt(lastKahwin.perHead)}`;window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+async function shareKahwinPDF(){
+  if(!lastKahwin){toast('Kira dulu baru download PDF');return}
+  const doc = makePDF({title:'Bajet Kahwin', emoji:'', subtitle:`${lastKahwin.pax} orang jemputan`,
+    rows:[{label:'Dewan / Khemah',value:'RM '+fmt(lastKahwin.dewan)},{label:`Katering (${lastKahwin.pax} x RM ${fmt(lastKahwin.katHarga)})`,value:'RM '+fmt(lastKahwin.katering)},{label:'Hantaran / Mas Kahwin',value:'RM '+fmt(lastKahwin.hantaran)},{label:'Baju + Makeup',value:'RM '+fmt(lastKahwin.baju)},{label:'Photographer + Video',value:'RM '+fmt(lastKahwin.photo)},{label:'Pelamin + Deco',value:'RM '+fmt(lastKahwin.deco)},{label:'Lain-lain',value:'RM '+fmt(lastKahwin.lain)}],
+    totalLabel:`Total Bajet Kahwin • Per Head RM ${fmt(lastKahwin.perHead)}`, totalValue:'RM '+fmt(lastKahwin.total),
+    footer:'Bajet ni untuk rujukan pasangan. Boleh adjust ikut kemampuan.'});
+  await sharePDF(doc, 'UniCalc-Bajet-Kahwin.pdf', `💍 Bajet kahwin kita RM ${fmt(lastKahwin.total)} | Per head RM ${fmt(lastKahwin.perHead)}`);
+}
 
-function calcLoan(){let total=parseFloat($('loanAmt').value||0)-parseFloat($('loanDown').value||0);let r=parseFloat($('loanRate').value||0)/100/12,n=parseFloat($('loanYear').value||0)*12;let m=total*r/(1-Math.pow(1+r,-n));$('loanResult').innerHTML=`<b>RM ${fmt(m)} / bulan</b><span>Pinjam RM ${fmt(total)} • ${n} bulan • Total RM ${fmt(m*n)}</span>`;saveHistory('Loan','RM '+fmt(m)+' / bulan','Loan RM '+fmt(total)+' • '+($('loanYear').value)+' tahun');toast('Disimpan ke History ✓')}
+/* LOAN */
+function calcLoan(){let total=parseFloat($('loanAmt').value||0)-parseFloat($('loanDown').value||0);let r=parseFloat($('loanRate').value||0)/100/12,n=parseFloat($('loanYear').value||0)*12;let m=total*r/(1-Math.pow(1+r,-n));lastLoan={total,m,n,rate:$('loanRate').value,year:$('loanYear').value,down:$('loanDown').value};$('loanResult').innerHTML=`<b>RM ${fmt(m)} / bulan</b><span>Pinjam RM ${fmt(total)} • ${n} bulan • Total RM ${fmt(m*n)}</span>`;saveHistory('Loan','RM '+fmt(m)+' / bulan','Loan RM '+fmt(total)+' • '+($('loanYear').value)+' tahun');toast('Disimpan ke History ✓')}
+async function shareLoanPDF(){
+  if(!lastLoan){toast('Kira dulu baru download PDF');return}
+  const doc = makePDF({title:'Kiraan Loan', emoji:'', subtitle:`${lastLoan.year} tahun • ${lastLoan.rate}% setahun`,
+    rows:[{label:'Jumlah Pinjam',value:'RM '+fmt(lastLoan.total)},{label:'Downpayment',value:'RM '+fmt(lastLoan.down)},{label:'Interest',value:lastLoan.rate+'% setahun'},{label:'Tempoh',value:lastLoan.n+' bulan'},{label:'Total Bayar',value:'RM '+fmt(lastLoan.m*lastLoan.n)}],
+    totalLabel:'Ansuran Sebulan', totalValue:'RM '+fmt(lastLoan.m),
+    footer:'Anggaran sahaja. Sila confirm dengan bank untuk kadar sebenar.'});
+  await sharePDF(doc, 'UniCalc-Loan.pdf', `🏦 Loan saya RM ${fmt(lastLoan.m)} sebulan`);
+}
+
 function calcBMI(){let w=parseFloat($('w').value),h=parseFloat($('h').value)/100,age=parseFloat($('age').value),sex=$('sex').value;let bmi=w/(h*h),cat=bmi<18.5?'Kurus':bmi<25?'Normal':bmi<30?'Lebih Berat':'Obes';let bmr=sex==='m'?10*w+6.25*h*100-5*age+5:10*w+6.25*h*100-5*age-161;$('bmiResult').innerHTML=`<b>BMI ${bmi.toFixed(1)} • ${cat}</b><span>BMR ${Math.round(bmr)} kalori sehari</span>`;saveHistory('BMI','BMI '+bmi.toFixed(1)+' • '+cat,'Berat '+w+'kg • Tinggi '+($('h').value)+'cm')}
 
 const UNITS={length:[['km',1],['m',1000],['batu (mile)',0.621371],['kaki (ft)',3280.84]],weight:[['kg',1],['gram',1000],['paun (lb)',2.20462],['tan',0.001]],temp:[['C',0],['F',0]],speed:[['km/j',1],['mph',0.621371],['m/s',0.277778]]};
