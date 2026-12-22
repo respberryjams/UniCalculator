@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffde59">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="UniCalc">
+<meta name="description" content="UniCalc - segala pengiraan dalam satu app untuk Malaysia">
+
 <title>UniCalc - Universal Calculator</title>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -334,6 +343,11 @@ function renderUnitOpts(){let t=$('unitType').value;$('unitOpts').innerHTML=`<la
 function convertUnit(){let t=$('unitType').value,v=parseFloat($('unitVal').value||0),f=$('uFrom').value,to=$('uTo').value;if(t==='temp'){let c=f==='C'?v:(v-32)*5/9;let out=to==='C'?c:c*9/5+32;$('unitResult').textContent=fmt(out)+' '+to;$('unitLabel').textContent=v+' '+f+' = '+fmt(out)+' '+to;return}let arr=UNITS[t],fv=arr.find(x=>x[0]===f)[1],tv=arr.find(x=>x[0]===to)[1];let out=v/fv*tv;$('unitResult').textContent=fmt(out)+' '+to;$('unitLabel').textContent=v+' '+f+' = '+fmt(out)+' '+to;}
 
 document.addEventListener('DOMContentLoaded',()=>{renderNav();render()});
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
 </script>
 </body>
 </html>
