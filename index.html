@@ -48,6 +48,7 @@ input,select{width:100%;padding:12px;border-radius:14px;border:3px solid #000;ba
 .bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:#ffde59;border-top:4px solid #000;padding:8px;z-index:50}
 .bnav button{background:none;border:0;color:#000;padding:7px;font-family:"Patrick Hand";font-size:17px;font-weight:bold;cursor:pointer}
 .bnav button.active{color:#d63d00;text-decoration:underline}
+.note{background:#e8f8ff;border:2px dashed #000;border-radius:12px;padding:10px;font-size:14px;margin-top:10px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -69,13 +70,13 @@ const toast=m=>{let t=$('toast');if(!t){t=document.createElement('div');t.id='to
 
 function saveHistory(type,title,detail){history.unshift({type,title,detail,time:new Date().toLocaleString('en-MY',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})});history=history.slice(0,50);localStorage.setItem('uniclc_history',JSON.stringify(history));}
 function clearHistory(){history=[];localStorage.removeItem('uniclc_history');render();toast('History dipadam')}
-function reuseHistory(i){let h=history[i];if(!h)return;if(h.type==='Money')page='money';if(h.type==='Loan')page='loan';if(h.type==='BMI')page='health';if(h.type==='Split')page='split';if(h.type==='Gaji')page='gaji';if(h.type==='Kahwin')page='kahwin';renderNav();render();toast('Dibuka dari History: '+h.title)}
+function reuseHistory(i){let h=history[i];if(!h)return;if(h.type==='Money')page='money';if(h.type==='Loan')page='loan';if(h.type==='BMI')page='health';if(h.type==='Split')page='split';if(h.type==='Gaji')page='gaji';if(h.type==='Kahwin')page='kahwin';if(h.type==='Budi95')page='budi';renderNav();render();toast('Dibuka dari History: '+h.title)}
 
 function unlockPro(){let code=prompt('Masukkan kod Pro (TEST: PRO2026)\n\nBayar sekali RM9.90 = Unlock SEMUA fungsi selamanya.');if(!code)return;if(code.trim().toUpperCase()==='PRO2026'){isPro=true;localStorage.setItem('uniclc_pro','1');renderNav();render();toast('🎉 Tahniah! Semua fungsi dah unlock selamanya')}else toast('Kod salah')}
 function lockPro(title){if(isPro) return '';return `<div class="lock-box"><div class="lock-blur"><div style="font-size:48px">🔒</div><p>${title} terkunci</p><div class="result"><b>RM 0</b><span>Blur preview</span></div></div><div class="lock-overlay"><div class="lock-card"><div style="font-size:32px">🔒</div><b>Bayar Sekali - RM9.90</b><p class="small">Bukan bulanan. Bayar sekali, unlock SEMUA: Loan + Kahwin + Buang Iklan + History Tanpa Had, selamanya.</p><button class="btn" onclick="unlockPro()">Unlock Semua - RM9.90</button><button class="btn dark" onclick="go('history')">Tengok History Dulu</button></div></div></div>`;}
 function proBadgeHTML(){return isPro?'<span class="pro-badge">PRO ✓</span>':'<span class="pro-badge" style="background:#fff;color:#000">FREE</span>'}
-const PAGES=[['calc','🧮 Kalkulator'],['money','💱 Duit'],['split','🍽️ Split Bill'],['gaji','💰 Gaji'],['loan','🏦 Loan 🔒'],['kahwin','💍 Kahwin 🔒'],['health','❤️ Kesihatan'],['unit','📏 Unit'],['history','🕘 History']];
-function renderNav(){$('proBadge').innerHTML=proBadgeHTML();$('tabs').innerHTML=PAGES.map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');$('bnav').innerHTML=[['calc','🧮 Kalkulator'],['split','🍽️ Split'],['gaji','💰 Gaji'],['history','🕘 History']].map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');}
+const PAGES=[['calc','🧮 Kalkulator'],['budi','⛽ Budi95'],['money','💱 Duit'],['split','🍽️ Split Bill'],['gaji','💰 Gaji'],['loan','🏦 Loan 🔒'],['kahwin','💍 Kahwin 🔒'],['health','❤️ Kesihatan'],['unit','📏 Unit'],['history','🕘 History']];
+function renderNav(){$('proBadge').innerHTML=proBadgeHTML();$('tabs').innerHTML=PAGES.map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');$('bnav').innerHTML=[['calc','🧮 Kalkulator'],['budi','⛽ Budi95'],['split','🍽️ Split'],['history','🕘 History']].map(p=>`<button class="${page===p[0]?'active':''}" onclick="go('${p[0]}')">${p[1]}</button>`).join('');}
 function go(p){page=p;renderNav();render()}
 
 /* ===== PDF CANTIK - DESIGN UTAMA ===== */
@@ -83,25 +84,20 @@ function makePDF({title, emoji, subtitle, rows, totalLabel, totalValue, footer})
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:'mm', format:'a5'}); // A5 - ngam untuk WhatsApp
   const W = 148, H = 210;
-  // Background cream
   doc.setFillColor(255,248,231); doc.rect(0,0,W,H,'F');
-  // Header kuning
   doc.setFillColor(255,222,89); doc.rect(0,0,W,42,'F');
   doc.setDrawColor(0,0,0); doc.setLineWidth(1); doc.line(0,42,W,42);
-  // Logo + Tajuk
   doc.setFont('helvetica','bold'); doc.setFontSize(26); doc.setTextColor(0,0,0);
   doc.text('UniCalc', 12, 20);
   doc.setFontSize(11); doc.setTextColor(214,61,0);
   doc.text('SEGALA PENGIRAAN DALAM SATU APP', 12, 28);
   doc.setFontSize(10); doc.setTextColor(0,0,0);
   doc.text(new Date().toLocaleDateString('en-MY',{day:'2-digit',month:'long',year:'numeric'}), 12, 35);
-  // Tajuk dokumen
   doc.setFontSize(22); doc.setTextColor(0,0,0);
   doc.text(`${emoji}  ${title}`, 12, 56);
   doc.setFontSize(11); doc.setTextColor(100,100,100);
   doc.text(subtitle, 12, 63);
   doc.setDrawColor(255,106,19); doc.setLineWidth(1.2); doc.line(12,67,W-12,67);
-  // Rows
   let y = 76;
   doc.setFontSize(12);
   rows.forEach((r,i)=>{
@@ -112,7 +108,6 @@ function makePDF({title, emoji, subtitle, rows, totalLabel, totalValue, footer})
     doc.text(r.value, W-15, y+1, {align:'right'});
     y += 12;
   });
-  // Total box
   y += 4;
   doc.setFillColor(255,106,19); doc.roundedRect(12, y-6, W-24, 18, 4, 4, 'F');
   doc.setDrawColor(0,0,0); doc.setLineWidth(0.8); doc.roundedRect(12, y-6, W-24, 18, 4, 4, 'S');
@@ -120,7 +115,6 @@ function makePDF({title, emoji, subtitle, rows, totalLabel, totalValue, footer})
   doc.text(totalLabel.toUpperCase(), 15, y+1);
   doc.setFontSize(18);
   doc.text(totalValue, W-15, y+4, {align:'right'});
-  // Footer
   y += 28;
   doc.setFontSize(9); doc.setTextColor(120,120,120); doc.setFont('helvetica','normal');
   doc.text(footer || 'Dikira dengan UniCalc • Bayar sekali RM9.90 - Unlock Semua Fungsi', 12, y);
@@ -132,11 +126,9 @@ function makePDF({title, emoji, subtitle, rows, totalLabel, totalValue, footer})
 async function sharePDF(doc, filename, waText){
   const blob = doc.output('blob');
   const file = new File([blob], filename, {type:'application/pdf'});
-  // Cuba Share API (Android Chrome boleh share PDF terus)
   if(navigator.canShare && navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file], title:'UniCalc', text: waText}); toast('PDF dah share ✓'); return; }catch(e){}
   }
-  // Fallback: download + buka WhatsApp
   doc.save(filename);
   toast('PDF dah download - forward kat WhatsApp ya');
   setTimeout(()=>{ window.open('https://wa.me/?text='+encodeURIComponent(waText + ' (PDF dah download, forwardkan sekali ya)'),'_blank'); }, 600);
@@ -145,6 +137,23 @@ async function sharePDF(doc, filename, waText){
 function render(){
 if(page==='calc'){
 $('main').innerHTML=`<div class="panel"><h2>Kalkulator</h2><div id="calcHistory"></div><div id="calcScreen">0</div><div style="margin:10px 0"><button class="btn dark" onclick="toggleSci()">${sci?'Sembunyi Saintifik':'Tunjuk Saintifik (sin cos √ % x²)'}</button></div><div id="sciRow" class="calc-grid" ${sci?'':'hidden'}><button onclick="calcAdd('Math.sin(')">sin</button><button onclick="calcAdd('Math.cos(')">cos</button><button onclick="calcAdd('Math.tan(')">tan</button><button onclick="calcAdd('Math.sqrt(')">√</button><button onclick="calcAdd('**2')">x²</button><button onclick="calcAdd('**')">x^y</button><button onclick="calcAdd('Math.PI')">π</button><button onclick="calcAdd('/100')">%</button></div><br><div class="calc-grid"><button onclick="calcClear()">C</button><button onclick="calcBack()">⌫</button><button onclick="calcAdd('(')">(</button><button onclick="calcAdd(')')">)</button><button onclick="calcAdd('7')">7</button><button onclick="calcAdd('8')">8</button><button onclick="calcAdd('9')">9</button><button class="op" onclick="calcAdd('/')">÷</button><button onclick="calcAdd('4')">4</button><button onclick="calcAdd('5')">5</button><button onclick="calcAdd('6')">6</button><button class="op" onclick="calcAdd('*')">×</button><button onclick="calcAdd('1')">1</button><button onclick="calcAdd('2')">2</button><button onclick="calcAdd('3')">3</button><button class="op" onclick="calcAdd('-')">-</button><button onclick="calcAdd('0')">0</button><button onclick="calcAdd('.')">.</button><button class="eq" onclick="calcEq()">=</button><button class="op" onclick="calcAdd('+')">+</button></div></div>`;updateCalc();
+}
+if(page==='budi'){
+$('main').innerHTML=`<div class="panel"><h2>Budi95 ⛽ RON95</h2><p class="small">Kira berapa liter dapat untuk jumlah bayaran, atau berapa perlu bayar untuk liter tertentu.</p>
+<label>Layak BUDI95?</label><select id="bdElig" onchange="calcBudi()"><option value="yes">Ya - Warganegara (MyKad + lesen aktif)</option><option value="no">Tidak - Harga pasaran penuh</option></select>
+<label>Harga BUDI95 Seliter (RM)</label><input type="number" id="bdSub" value="1.99" step="0.01" oninput="calcBudi()">
+<label>Harga Pasaran Seliter (RM)</label><input type="number" id="bdMkt" value="4.27" step="0.01" oninput="calcBudi()">
+<button class="btn dark" onclick="refreshPrice()">🔄 Kemas Kini Harga Semasa</button><p class="small" id="priceInfo">Harga manual. Tekan butang untuk cuba ambil harga terkini.</p>
+<label>Mod Pengiraan</label><select id="bdMode" onchange="calcBudi()"><option value="rm">Saya bayar RM berapa → dapat berapa liter?</option><option value="lit">Saya nak berapa liter → perlu bayar berapa?</option></select>
+<label id="bdInLabel">Jumlah Bayar (RM)</label><input type="number" id="bdIn" value="5" step="0.01" oninput="calcBudi()">
+<div class="result" id="budiResult"><b>-</b><span>Isi dan tekan Kira</span></div>
+<button class="btn" onclick="calcBudi(true)">Kira & Simpan ke History</button>
+<div class="note">Harga pasaran RON95 berubah setiap minggu. Kuota BUDI95 juga dilaporkan berbeza mengikut sumber (200 atau 300 liter sebulan), jadi semak sumber rasmi (budimadani.gov.my) dan ubah nilai di atas jika perlu.</div>
+</div>`;
+calcBudi();
+const cached = localStorage.getItem('uniclc_price');
+if(cached) applyPrice(JSON.parse(cached));
+refreshPrice(true);
 }
 if(page==='money'){
 $('main').innerHTML=`<div class="panel"><h2>Money Converter 💱</h2><p class="small" id="rateInfo">Loading live rate...</p><label>Dari</label><select id="fromCur">${curOptions('MYR')}</select><label>Ke</label><select id="toCur">${curOptions('USD')}</select><label>Jumlah</label><input type="number" id="amt" value="100" oninput="convertMoney()"><button class="btn" onclick="swapCur()">⇅ Swap</button><div class="result"><b id="moneyResult">-</b><span id="moneyRate"></span></div><button class="btn green" onclick="saveMoneyHistory()">💾 Save Ke History</button><div class="row"><button class="btn dark" onclick="quickMoney(10)">RM10</button><button class="btn dark" onclick="quickMoney(100)">RM100</button><button class="btn dark" onclick="quickMoney(1000)">RM1000</button></div></div>`;loadRates();convertMoney();
@@ -183,6 +192,80 @@ function calcClear(){calcExpr='';updateCalc()}
 function calcBack(){calcExpr=calcExpr.slice(0,-1);updateCalc()}
 function toggleSci(){sci=!sci;render()}
 function calcEq(){try{let r=eval(calcExpr);$('calcHistory').textContent=calcExpr+' =';saveHistory('Calc',calcExpr+' = '+fmt(r),'Kalkulator biasa');calcExpr=String(Math.round(r*1000000)/1000000);updateCalc()}catch(e){toast('Pengiraan salah')}}
+
+/* BUDI95 */
+/* Sumber rasmi: data.gov.my (Kementerian Kewangan), CC BY 4.0, mingguan */
+const PRICE_URL = 'https://storage.data.gov.my/commodities/fuelprice.csv';
+
+function parseFuelCSV(text){
+  const lines = text.trim().split(/\r?\n/);
+  const head = lines[0].split(',').map(h=>h.trim().toLowerCase());
+  const idx = n => head.indexOf(n);
+  const iDate=idx('date'), iSer=idx('series_type'), iRon95=idx('ron95'), iBudi=idx('ron95_budi95');
+  if(iDate<0 || iRon95<0 || iBudi<0) throw new Error('Format CSV tak dikenali');
+  let best=null;
+  for(const line of lines.slice(1)){
+    const c = line.split(',');
+    if(iSer>=0 && (c[iSer]||'').trim()!=='level') continue;
+    const date = (c[iDate]||'').trim();
+    if(!best || date > best.date){
+      best = { date, market: parseFloat(c[iRon95]), budi95: parseFloat(c[iBudi]) };
+    }
+  }
+  if(!best || isNaN(best.market) || isNaN(best.budi95)) throw new Error('Tiada harga dalam CSV');
+  return best;
+}
+
+function applyPrice(p){
+  localStorage.setItem('uniclc_price', JSON.stringify(p));
+  if(!$('bdSub')) return;
+  $('bdSub').value = p.budi95;
+  $('bdMkt').value = p.market;
+  $('priceInfo').textContent = `Harga minggu ${p.date} (data.gov.my) ✓`;
+  calcBudi();
+}
+
+async function refreshPrice(silent){
+  try{
+    const res = await fetch(PRICE_URL, {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const p = parseFuelCSV(await res.text());
+    applyPrice(p);
+    if(!silent) toast('Harga dikemas kini ✓');
+  }catch(e){
+    const cached = localStorage.getItem('uniclc_price');
+    if(cached){
+      applyPrice(JSON.parse(cached));
+      $('priceInfo').textContent += ' • Offline, guna cache';
+    } else {
+      $('priceInfo').textContent = 'Gagal ambil harga. Guna harga manual.';
+    }
+    if(!silent) toast('Gagal ambil harga');
+  }
+}
+
+function calcBudi(save){
+  const elig = $('bdElig').value==='yes';
+  const sub  = parseFloat($('bdSub').value||0);
+  const mkt  = parseFloat($('bdMkt').value||0);
+  const mode = $('bdMode').value;
+  const val  = parseFloat($('bdIn').value||0);
+  $('bdInLabel').textContent = mode==='rm' ? 'Jumlah Bayar (RM)' : 'Nak Berapa Liter?';
+  if(!mkt||mkt<=0){$('budiResult').innerHTML='<b>-</b><span>Harga pasaran tak sah</span>';return}
+  const priceFor = elig ? sub : mkt;
+  let litres, total;
+
+  if(mode==='rm'){
+    total = val;
+    litres = val/priceFor;
+  } else {
+    litres = val;
+    total = val*priceFor;
+  }
+
+  $('budiResult').innerHTML=`<b>${fmt(litres)} liter</b><span>Harga sekarang: RM ${fmt(priceFor)}/L (${elig?'BUDI95':'pasaran'})<br>👉 Total patut bayar: RM ${fmt(total)}</span>`;
+  if(save){saveHistory('Budi95',fmt(litres)+' L untuk RM '+fmt(total),(elig?'BUDI95 RM':'Pasaran RM')+fmt(priceFor)+'/L');toast('Disimpan ke History ✓')}
+}
 
 const CURS=['MYR','USD','SGD','THB','IDR','JPY','CNY','EUR','GBP','AUD','KRW','INR','AED','SAR'];
 function curOptions(sel){return CURS.map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}
@@ -242,11 +325,14 @@ async function shareLoanPDF(){
   await sharePDF(doc, 'UniCalc-Loan.pdf', `🏦 Loan saya RM ${fmt(lastLoan.m)} sebulan`);
 }
 
+/* BMI */
 function calcBMI(){let w=parseFloat($('w').value),h=parseFloat($('h').value)/100,age=parseFloat($('age').value),sex=$('sex').value;let bmi=w/(h*h),cat=bmi<18.5?'Kurus':bmi<25?'Normal':bmi<30?'Lebih Berat':'Obes';let bmr=sex==='m'?10*w+6.25*h*100-5*age+5:10*w+6.25*h*100-5*age-161;$('bmiResult').innerHTML=`<b>BMI ${bmi.toFixed(1)} • ${cat}</b><span>BMR ${Math.round(bmr)} kalori sehari</span>`;saveHistory('BMI','BMI '+bmi.toFixed(1)+' • '+cat,'Berat '+w+'kg • Tinggi '+($('h').value)+'cm')}
 
+/* UNIT */
 const UNITS={length:[['km',1],['m',1000],['batu (mile)',0.621371],['kaki (ft)',3280.84]],weight:[['kg',1],['gram',1000],['paun (lb)',2.20462],['tan',0.001]],temp:[['C',0],['F',0]],speed:[['km/j',1],['mph',0.621371],['m/s',0.277778]]};
 function renderUnitOpts(){let t=$('unitType').value;$('unitOpts').innerHTML=`<label>Dari</label><select id="uFrom" onchange="convertUnit()">${UNITS[t].map(u=>`<option>${u[0]}</option>`).join('')}</select><label>Ke</label><select id="uTo" onchange="convertUnit()">${UNITS[t].map((u,i)=>`<option ${i===1?'selected':''}>${u[0]}</option>`).join('')}</select>`;convertUnit();}
 function convertUnit(){let t=$('unitType').value,v=parseFloat($('unitVal').value||0),f=$('uFrom').value,to=$('uTo').value;if(t==='temp'){let c=f==='C'?v:(v-32)*5/9;let out=to==='C'?c:c*9/5+32;$('unitResult').textContent=fmt(out)+' '+to;$('unitLabel').textContent=v+' '+f+' = '+fmt(out)+' '+to;return}let arr=UNITS[t],fv=arr.find(x=>x[0]===f)[1],tv=arr.find(x=>x[0]===to)[1];let out=v/fv*tv;$('unitResult').textContent=fmt(out)+' '+to;$('unitLabel').textContent=v+' '+f+' = '+fmt(out)+' '+to;}
+
 document.addEventListener('DOMContentLoaded',()=>{renderNav();render()});
 </script>
 </body>
