@@ -1,4 +1,4 @@
-const CACHE = 'unicalc-v1';
+const CACHE = 'unicalc-v2';
 const SHELL = [
   './',
   './index.html',
